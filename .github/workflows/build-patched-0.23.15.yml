@@ -11,9 +11,10 @@ jobs:
   build:
     runs-on: macos-15-intel
     steps:
-      - name: Checkout v0.23.15-beta
+      - name: Checkout v0.23.15-beta from upstream
         uses: actions/checkout@v4
         with:
+          repository: FreeTubeApp/FreeTube
           ref: v0.23.15-beta
 
       - name: Setup Node
