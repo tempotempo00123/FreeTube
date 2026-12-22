@@ -6,16 +6,24 @@ on:
     branches: [development]
     paths:
       - '.github/workflows/build-patched-0.23.15.yml'
+      - 'patches/**'
 
 jobs:
   build:
     runs-on: macos-15-intel
     steps:
+      - name: Checkout patch files from fork
+        uses: actions/checkout@v4
+        with:
+          path: fork
+          sparse-checkout: patches
+
       - name: Checkout v0.23.15-beta from upstream
         uses: actions/checkout@v4
         with:
           repository: FreeTubeApp/FreeTube
           ref: v0.23.15-beta
+          path: ft
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -23,14 +31,20 @@ jobs:
           node-version: 20.x
 
       - name: Bump youtubei.js to 18
+        working-directory: ft
         run: |
           sed -i '' 's/"youtubei.js": "^17.0.1"/"youtubei.js": "^18.3.0"/' package.json
           grep youtubei.js package.json
 
+      - name: Apply patches
+        run: node fork/patches/apply.mjs ft
+
       - name: Install dependencies
+        working-directory: ft
         run: yarn install
 
       - name: Build (x64)
+        working-directory: ft
         run: yarn build
 
       - name: Upload build
@@ -38,7 +52,7 @@ jobs:
         with:
           name: freetube-0.23.15-patched-mac-x64
           path: |
-            build/*.dmg
-            build/*.zip
-            build/*.7z
+            ft/build/*.dmg
+            ft/build/*.zip
+            ft/build/*.7z
           if-no-files-found: warn
