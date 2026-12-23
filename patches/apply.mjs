@@ -99,9 +99,18 @@ edit('src/renderer/views/Watch/Watch.js', (text) => {
   )
 })
 
-// 6. Show the component on the watch page
+// 6. Watch page template: chat replay panel, chat markers and sidebar wrapper
 edit('src/renderer/views/Watch/Watch.vue', (text) => {
-  return replaceOnce(
+  // mark the live chat so the theatre layout can place it beside the video
+  text = replaceOnce(
+    text,
+    '        :channel-id="channelId"\n        class="watchVideoSideBar watchVideoPlaylist"\n',
+    '        :channel-id="channelId"\n        class="watchVideoSideBar watchVideoPlaylist chatLoaded"\n',
+    'Watch.vue live chat class'
+  )
+
+  // chat replay panel, then the start of a wrapper around the playlist and recommendations
+  text = replaceOnce(
     text,
     '      <watch-video-playlist\n        v-if="watchingPlaylist"',
     `      <watch-video-chat-replay
@@ -112,8 +121,29 @@ edit('src/renderer/views/Watch/Watch.vue', (text) => {
         class="watchVideoSideBar watchVideoPlaylist"
         :class="{ theatrePlaylist: useTheatreMode }"
       />
+      <div class="sidebarRest">
       <watch-video-playlist
         v-if="watchingPlaylist"`,
-    'Watch.vue sidebar'
+    'Watch.vue sidebar start'
   )
+
+  // end of the wrapper, after the recommendations
+  return replaceOnce(
+    text,
+    '          watchVideoRecommendationsNoCard: !watchingPlaylist || !isLive\n        }"\n      />\n',
+    '          watchVideoRecommendationsNoCard: !watchingPlaylist || !isLive\n        }"\n      />\n      </div>\n',
+    'Watch.vue sidebar end'
+  )
+})
+
+// 7. Theatre mode layout: chat beside the video
+edit('src/renderer/views/Watch/Watch.scss', (text) => {
+  const extra = fs.readFileSync(path.join(patchesDir, 'watch-layout.scss'), 'utf8')
+  return text.trimEnd() + '\n\n' + extra
+})
+
+// 8. Side bar: expanded or hidden (the collapsed icon-only state is hidden entirely on wide windows)
+edit('src/renderer/components/SideNav/SideNav.css', (text) => {
+  const extra = fs.readFileSync(path.join(patchesDir, 'sidenav-hide.css'), 'utf8')
+  return text.trimEnd() + '\n\n' + extra
 })

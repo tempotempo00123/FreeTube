@@ -1,0 +1,6 @@
+/* Side bar hidden state: the collapsed (icon only) bar is hidden entirely on wide windows. */
+@media only screen and (width > 680px) {
+  .sideNav.closed {
+    display: none;
+  }
+}

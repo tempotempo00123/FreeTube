@@ -1,0 +1,40 @@
+// Theatre mode with a chat: video on the left, chat on the right,
+// info below the video and recommendations below the chat.
+@media only screen and (width >= 1051px) {
+  .videoLayout.useTheatreMode:not(.noSidebar, .isLoading):has(.chatLoaded) {
+    grid-template: 'video chat' auto 'info sidebar' auto 'info sidebar' 1fr / minmax(0, 2fr) minmax(380px, 1fr);
+
+    .sidebarArea {
+      display: contents;
+    }
+
+    .sidebarRest {
+      grid-area: sidebar;
+      min-inline-size: 380px;
+    }
+
+    .chatLoaded {
+      grid-area: chat;
+      align-self: stretch;
+      block-size: auto;
+      min-block-size: 320px;
+      contain: size;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chatLoaded :deep(.relative) {
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      min-block-size: 0;
+    }
+
+    .chatLoaded :deep(.liveChatComments),
+    .chatLoaded :deep(.replayComments) {
+      block-size: auto !important;
+      flex: 1 1 0;
+      min-block-size: 0;
+    }
+  }
+}

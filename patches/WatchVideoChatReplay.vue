@@ -1,5 +1,8 @@
 <template>
-  <ft-card class="card relative">
+  <ft-card
+    class="card relative"
+    :class="{ chatLoaded: isChatShown }"
+  >
     <div
       v-if="!started"
       class="messageContainer"
@@ -26,9 +29,26 @@
     </div>
     <div
       v-else
-      class="relative"
+      class="relative chatBody"
     >
-      <h4>Chat replay</h4>
+      <div class="header">
+        <h4>Chat replay</h4>
+        <select
+          v-if="options.length > 1"
+          class="modeSelect"
+          aria-label="Chat replay type"
+          :value="selectedId"
+          @change="changeMode($event.target.value)"
+        >
+          <option
+            v-for="option in options"
+            :key="option.id"
+            :value="option.id"
+          >
+            {{ option.label }}
+          </option>
+        </select>
+      </div>
       <div
         ref="chat"
         class="replayComments"
@@ -131,10 +151,23 @@ export default defineComponent({
       unavailable: false,
       errorMessage: '',
       stayAtBottom: true,
-      visible: []
+      visible: [],
+      options: [],
+      selectedId: 'top'
+    }
+  },
+  computed: {
+    isChatShown: function () {
+      return this.started && !this.isLoading && !this.unavailable && !this.errorMessage
     }
   },
   created: function () {
+    let savedMode = null
+    try {
+      savedMode = localStorage.getItem('chatReplayMode')
+    } catch { }
+    this.selectedId = savedMode === 'live' ? 'live' : 'top'
+
     this.replay = {
       destroyed: false,
       initial: null,
@@ -168,19 +201,25 @@ export default defineComponent({
       this.isLoading = true
 
       try {
-        const continuation = await getLocalChatReplayStart(this.videoId)
+        const options = await getLocalChatReplayStart(this.videoId)
 
         if (this.replay.destroyed) {
           return
         }
 
-        if (!continuation) {
+        if (options.length === 0) {
           this.unavailable = true
           this.isLoading = false
           return
         }
 
-        this.replay.initial = continuation
+        this.options = options
+
+        if (!options.some((option) => option.id === this.selectedId)) {
+          this.selectedId = options[0].id
+        }
+
+        this.replay.initial = options.find((option) => option.id === this.selectedId).continuation
         this.isLoading = false
 
         await this.loadFrom(this.currentMs())
@@ -193,6 +232,22 @@ export default defineComponent({
         this.errorMessage = `Chat replay error: ${error}`
         this.isLoading = false
       }
+    },
+
+    changeMode: function (id) {
+      const option = this.options.find((entry) => entry.id === id)
+
+      if (!option) {
+        return
+      }
+
+      this.selectedId = id
+      try {
+        localStorage.setItem('chatReplayMode', id)
+      } catch { }
+
+      this.replay.initial = option.continuation
+      this.loadFrom(this.currentMs())
     },
 
     currentMs: function () {
@@ -351,8 +406,35 @@ export default defineComponent({
   margin: 8px 0;
 }
 
+.chatBody {
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 0 8px;
+}
+
+.header h4 {
+  margin-block: 8px;
+}
+
+.modeSelect {
+  background-color: var(--card-bg-color);
+  border: 1px solid var(--primary-color);
+  border-radius: 4px;
+  color: var(--primary-text-color);
+  padding: 4px 8px;
+}
+
 .replayComments {
   block-size: 445px;
+  flex: 1 1 auto;
+  min-block-size: 0;
   overflow-y: auto;
   padding: 0 8px;
 }

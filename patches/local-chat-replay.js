@@ -62,7 +62,7 @@ function parseChatReplayItem(item) {
 
 /**
  * @param {string} videoId
- * @returns {Promise<string|null>} the initial chat replay continuation, or null if the video has no chat replay
+ * @returns {Promise<{ id: 'top' | 'live', label: string, continuation: string }[]>} the available chat replay types (empty if the video has no chat replay)
  */
 export async function getLocalChatReplayStart(videoId) {
   chatReplayInnertube = await createInnertube()
@@ -71,7 +71,34 @@ export async function getLocalChatReplayStart(videoId) {
   const data = response?.data ?? response
   const renderer = data?.contents?.twoColumnWatchNextResults?.conversationBar?.liveChatRenderer
 
-  return renderer?.continuations?.[0]?.reloadContinuationData?.continuation ?? null
+  if (!renderer) {
+    return []
+  }
+
+  const options = []
+  const subMenuItems = renderer.header?.liveChatHeaderRenderer?.viewSelector?.sortFilterSubMenuRenderer?.subMenuItems ?? []
+
+  subMenuItems.slice(0, 2).forEach((item, index) => {
+    const continuation = item.continuation?.reloadContinuationData?.continuation
+
+    if (continuation) {
+      options.push({
+        id: index === 0 ? 'top' : 'live',
+        label: item.title ?? (index === 0 ? 'Top chat replay' : 'Live chat replay'),
+        continuation
+      })
+    }
+  })
+
+  if (options.length === 0) {
+    const continuation = renderer.continuations?.[0]?.reloadContinuationData?.continuation
+
+    if (continuation) {
+      options.push({ id: 'top', label: 'Chat replay', continuation })
+    }
+  }
+
+  return options
 }
 
 /**
